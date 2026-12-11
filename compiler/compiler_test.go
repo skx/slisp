@@ -171,8 +171,8 @@ func TestMacro(t *testing.T) {
   (if (nil? clauses)
       nil
       ` + "`(if ,(car (car clauses))" + `
-           (do ,@(cdr (car clauses)))
-           (cond ,@(cdr clauses)))))
+	   (do ,@(cdr (car clauses)))
+	   (cond ,@(cdr clauses)))))
 
 (defmacro my-if (c then else)
   ` + "`(cond (,c ,then) (t ,else)))" + `
@@ -228,5 +228,52 @@ func TestMacroErrors(t *testing.T) {
 		if err == nil {
 			t.Fatalf("expected error, got none: %s", tst)
 		}
+	}
+}
+
+// TestIssue284 tests that #284 is closed - no panic if too few
+// arguments are presented.
+func TestIssue284(t *testing.T) {
+
+	c := New(`
+
+(defun greet (greeting name &rest)
+  "Print GREETING and NAME, followed by any extra arguments."
+  (println greeting name rest))
+
+(defun main (args)
+  (greet "hello")
+  0)
+		`)
+
+	_, err := c.Compile()
+	if err == nil {
+		t.Fatalf("expected error, got none")
+	}
+	if !strings.Contains(err.Error(), "fixed arguments, but only") {
+		t.Fatalf("compilation error was unexpected: %s", err.Error())
+	}
+}
+
+// TestIssue284Extended is a similar test to the one above, but this time
+// for non-variadic functions.
+func TestIssue284Extended(t *testing.T) {
+
+	c := New(`
+(defun fixed (foo bar baz)
+  "We should have one argument"
+  (println foo))
+
+(defun main (args)
+  (fixed foo)
+  0)
+		`)
+
+	_, err := c.Compile()
+	if err == nil {
+		t.Fatalf("expected error, got none")
+	}
+	if !strings.Contains(err.Error(), "arity-error") {
+		t.Fatalf("compilation error was unexpected: %s", err.Error())
 	}
 }
