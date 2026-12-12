@@ -2000,6 +2000,10 @@ func (c *Compiler) emitVariadicCall(name string, expected int, args []parser.Exp
 		fixed = expected - 1
 	}
 
+	if len(args) < fixed {
+		return fmt.Errorf("expected %d fixed arguments, but only saw %d", fixed, len(args))
+	}
+
 	//
 	// Evaluate each argument and stash them on the frame.
 	//
