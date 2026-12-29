@@ -12,6 +12,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"text/template"
@@ -1464,10 +1465,10 @@ func (c *Compiler) emitCall(n *parser.Call, ev *env.Env, tail bool) error {
 func (c *Compiler) evalToList(elems []parser.Expr) parser.Expr {
 	var acc parser.Expr = &parser.Nil{}
 
-	for i := len(elems) - 1; i >= 0; i-- {
+	for _, elem := range slices.Backward(elems) {
 		acc = &parser.Call{
 			Fn:   &parser.Symbol{Name: "cons"},
-			Args: []parser.Expr{elems[i], acc},
+			Args: []parser.Expr{elem, acc},
 		}
 	}
 
@@ -1594,9 +1595,9 @@ func (c *Compiler) buildQuotedList(elems []parser.Expr, quasi bool) (parser.Expr
 
 	var acc parser.Expr = &parser.Nil{}
 
-	for i := len(elems) - 1; i >= 0; i-- {
+	for _, elem := range slices.Backward(elems) {
 
-		if spl, ok := elems[i].(*parser.UnquoteSplicing); ok && quasi {
+		if spl, ok := elem.(*parser.UnquoteSplicing); ok && quasi {
 			acc = &parser.Call{
 				Fn:   &parser.Symbol{Name: "append"},
 				Args: []parser.Expr{spl.Expr, acc},
@@ -1604,7 +1605,7 @@ func (c *Compiler) buildQuotedList(elems []parser.Expr, quasi bool) (parser.Expr
 			continue
 		}
 
-		converted, err := c.quoteToExpr(elems[i], quasi)
+		converted, err := c.quoteToExpr(elem, quasi)
 		if err != nil {
 			return nil, err
 		}
