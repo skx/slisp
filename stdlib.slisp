@@ -491,7 +491,9 @@ Mode is \"r\" for read, \"w\" for write, and \"a\" for append."
 (defun fread (handle)
   "Read all available data from the given file-handle.
 
-It is assumed the filehandle came from fopen, but nil is also accepted."
+It is assumed the filehandle came from fopen, but nil is also accepted.
+We stick a NULL byte at the end of the read data, and have to increase
+the allocation size by one to account for that."
   (if (nil? handle)
     nil
     (let ((size 0))
@@ -501,11 +503,14 @@ It is assumed the filehandle came from fopen, but nil is also accepted."
          (do
            (if (< (syscall SYS_lseek handle 0 SEEK_START) 0)
              nil
-             (let ((mem (alloc size))
+             ;; Add room for the terminator.
+             (let ((mem (alloc (+ size 1)))
                    (res (syscall SYS_read handle mem size)))
                (if (< res 0)
                    nil
-                   mem))))))))
+                   (do
+                     (strat! mem res 0)
+                     mem)))))))))
 
 (defun fwrite (handle data len)
   "Write the given data, of length LEN, to the specified file-handle.
