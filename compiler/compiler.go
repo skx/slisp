@@ -124,6 +124,10 @@ type Compiler struct {
 	// macroDepth tracks how many macro-expansions are currently nested,
 	// this is just to avoid recursion limits.
 	macroDepth int
+
+	// closureSlot is the RBP-relative offset of the frame slot which holds
+	// the (tagged) closure of the lambda currently being compiled.
+	closureSlot int
 }
 
 // New is our constructor
@@ -933,6 +937,7 @@ func (c *Compiler) emitExpr(e parser.Expr, ev *env.Env) error {
 					offset,
 				))
 			} else if offset, ok := ev.LookupCapture(cap); ok {
+				c.loadClosure()
 				c.emitln(fmt.Sprintf(
 					"    mov rcx,[r15+%d]",
 					offset+8, // skip over N captures
@@ -1034,6 +1039,7 @@ func (c *Compiler) emitExpr(e parser.Expr, ev *env.Env) error {
 		}
 
 		if offset, ok := ev.LookupCapture(name); ok {
+			c.loadClosure()
 			c.emitln(fmt.Sprintf(
 				"    mov [r15+%d], rax",
 				offset+8, // skip over N captures
@@ -1075,6 +1081,7 @@ func (c *Compiler) emitExpr(e parser.Expr, ev *env.Env) error {
 		}
 
 		if offset, ok := ev.LookupCapture(n.Name); ok {
+			c.loadClosure()
 			c.emitln(fmt.Sprintf(
 				"    mov rax, [r15+%d]",
 				offset+8, // skip over N captures
@@ -1232,6 +1239,18 @@ func (c *Compiler) emitTailExpr(e parser.Expr, ev *env.Env) error {
 	}
 }
 
+// loadClosure points R15 at the closure of the lambda being compiled.
+//
+// This must be done before every access to a captured variable, because R15 is
+// overwritten when another lambda is called, and is not updated when the GC
+// moves the closure.  Storing the base pointer in the frame ensures that it
+// is moved properly as our GC roots include live frames, as well as globals
+// and RSI/RDI.
+func (c *Compiler) loadClosure() {
+	c.emitln(fmt.Sprintf("    mov r15, [rbp-%d]", c.closureSlot))
+	c.emitln("    UNTAG_REG r15")
+}
+
 // emitCallTarget emits either a plain call to a target, or a tail call.
 //
 // (Tail call is really a jump, but we have to clear the stack-frame first.)
@@ -1357,6 +1376,7 @@ func (c *Compiler) emitCall(n *parser.Call, ev *env.Env, tail bool) error {
 		//
 		if offset, ok := ev.LookupCapture(name); ok {
 
+			c.loadClosure()
 			c.emitln(fmt.Sprintf(
 				"    mov rax,[r15+%d]",
 				offset+8,
@@ -2135,6 +2155,11 @@ func (c *Compiler) emitCallable(obj any) error {
 	//
 	l, ok := obj.(*parser.Lambda)
 	if ok {
+		// Save our closure in the frame, where the GC will see it.
+		c.closureSlot = ev.NewTemp()
+		c.emitln("    TAG_LAMBDA_REG r15")
+		c.emitln(fmt.Sprintf("    mov [rbp-%d], r15", c.closureSlot))
+
 		// define captured variables, relative to our R15 pointer.
 		for _, cap := range l.Captures {
 			ev.DefineCapture(cap)

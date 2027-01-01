@@ -284,6 +284,20 @@ _start:
     lea rdx, [rbx + rcx*8 + 8] ; start of environmental variables
     mov [envp_ptr], rdx        ; save that
 
+    call parse_gc_threshold    ; See if we change the size of our GC threshold
+
+    ;
+    ; Initialize global variables (i.e. top-level defvar/defconst.)
+    ;
+    ; This runs user-code, which might trigger the GC, so it must happen before
+    ; we build the argument list: that is only held in a register, which is not
+    ; a GC root, so we'd be left with a stale pointer.
+    ;
+    call fn_init_globals
+
+    mov rcx, [rsp]             ; argc - reloaded, as the calls above trash registers
+    lea rbx, [rsp+8]           ; argv
+
     ;
     ; Build up a (list) of all command line arguments
     ;
@@ -338,12 +352,7 @@ _start:
     jmp .loop
 
 .done:
-    call parse_gc_threshold    ; See if we change the size of our GC threshold
-
-    mov rdi, r12               ; args list
-    call fn_init_globals       ; initialize global variables (i.e. top-level defvar/defconst.)
-
-    mov rdi, r12               ; args again if main takes it
+    mov rdi, r12               ; args list, if main takes it
 
     push rdi                   ; Get the stack limit, if any.
     mov rax, SYS_prlimit64     ; we use this to abort if it is nearly exhausted.

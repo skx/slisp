@@ -1,0 +1,2 @@
+after call: hello
+after gc: world
