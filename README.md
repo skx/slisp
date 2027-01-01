@@ -42,7 +42,7 @@ You can find bigger examples beneath [examples/](examples/), and our [test/](tes
   * [examples/brainfuck.lisp](examples/brainfuck.lisp) contains a useful/working brainfuck interpreter.
   * [examples/life.lisp](examples/life.lisp) - Game of Life.
   * [examples/nqueens.lisp](examples/nqueens.lisp) is a solver for the N Queens problem, defaults to solving the 8x8 grid but you may specify different sizes via a CLI argument.
-  * [examples/wc.lisp](examples/wc.lisp) is a clone of the standard `wc` utility, which demonstrates the argument-parser we include in our internal [packages/](packages/) directory. 
+  * [examples/wc.lisp](examples/wc.lisp) is a clone of the standard `wc` utility, which demonstrates the argument-parser we include in our internal [packages/](packages/) directory.
   * [examples/dump.lisp](examples/dump.lisp) also uses that same argument parser, but dumps a hex/ASCII representation of any input file(s) specified.
 
 * Notable tests:
@@ -96,6 +96,7 @@ It should be noted that we prepend a "standard library" of functions to all user
   * Our interpreter has full macro-support, but the compiler is limited.
 * Tail call optimization.
 * Support for making arbitrary calls to Linux syscalls, which can be used to implement networking & similar functions.
+  * See [examples/echo.lisp](examples/echo.lisp) for a brief example.
 
 You can see a complete list of our primitives, and their details in [PRIMITIVES.md](PRIMITIVES.md).  The primitives are grouped by their implementation location (some things are implemented in assembly, and some things are implemented in our own `slisp` language, as part of the embedded [stdlib.slisp](stdlib.slisp).)
 
