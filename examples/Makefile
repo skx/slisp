@@ -52,6 +52,10 @@ test-inception: ../inception
 	@echo "compiling $@"
 	@../slisp -c $<
 
+# echo is a TCP/server
+echo.test:
+	echo "Skipping echo"
+
 # dump needs a filename specified
 dump.test:
 	echo "Skipping"
